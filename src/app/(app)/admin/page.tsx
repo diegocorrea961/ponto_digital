@@ -1,22 +1,22 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { cardClass } from "@/components/ui";
 import { db } from "@/db";
-import { punches, users, type Punch, type PunchType } from "@/db/schema";
+import { dayOffs, punches, users, type Punch, type PunchType } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
 import { HOLIDAY_SCOPE_LABEL, holidayOn } from "@/lib/holidays";
 import { describePlace } from "@/lib/location";
 import { PUNCH_ORDER, PUNCH_SHORT } from "@/lib/punches";
 import { formatTime, longDateLabel, workDateOf } from "@/lib/time";
 
-type Status = "working" | "lunch" | "done" | "absent" | "holiday";
+type Status = "working" | "lunch" | "done" | "absent" | "off";
 
 const STATUS_LABEL: Record<Status, string> = {
   working: "Trabalhando",
   lunch: "No almoço",
   done: "Encerrou o dia",
   absent: "Ainda não chegou",
-  holiday: "Folga (feriado)",
+  off: "De folga",
 };
 
 const STATUS_STYLE: Record<Status, string> = {
@@ -24,7 +24,7 @@ const STATUS_STYLE: Record<Status, string> = {
   lunch: "bg-amber-100 text-amber-800",
   done: "bg-slate-200 text-slate-700",
   absent: "bg-red-50 text-red-700",
-  holiday: "bg-sky-100 text-sky-800",
+  off: "bg-sky-100 text-sky-800",
 };
 
 function statusOf(byType: Partial<Record<PunchType, Punch>>): Status {
@@ -63,12 +63,25 @@ export default async function AdminHome() {
     .from(punches)
     .where(and(eq(punches.workDate, today), isNull(punches.voidedAt)));
 
+  // Quem tem abono, atestado ou folga lançada para hoje não está "atrasado".
+  const offToday = new Set(
+    (
+      await db
+        .select({ userId: dayOffs.userId })
+        .from(dayOffs)
+        .where(
+          and(isNull(dayOffs.removedAt), lte(dayOffs.startDate, today), gte(dayOffs.endDate, today)),
+        )
+    ).map((o) => o.userId),
+  );
+
   const rows = employees.map((e) => {
     const byType: Partial<Record<PunchType, Punch>> = {};
     for (const p of todays) if (p.userId === e.id) byType[p.type] = p;
-    // Em feriado, quem não bateu ponto está de folga, não "atrasado".
+    // Em feriado (ou com folga lançada), quem não bateu ponto está de folga, não "atrasado".
     const status = statusOf(byType);
-    return { ...e, byType, status: status === "absent" && holiday ? ("holiday" as Status) : status };
+    const off = status === "absent" && (holiday || offToday.has(e.id));
+    return { ...e, byType, status: off ? ("off" as Status) : status };
   });
 
   const count = (s: Status) => rows.filter((r) => r.status === s).length;
@@ -92,7 +105,7 @@ export default async function AdminHome() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(["working", "lunch", "done", holiday ? "holiday" : "absent"] as Status[]).map((s) => (
+        {(["working", "lunch", "done", holiday ? "off" : "absent"] as Status[]).map((s) => (
           <div key={s} className={cardClass}>
             <p className="text-3xl font-semibold tabular-nums">{count(s)}</p>
             <p className="text-sm text-slate-500">{STATUS_LABEL[s]}</p>

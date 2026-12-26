@@ -255,7 +255,12 @@ function DayOffSection({
           <select name="kind" required aria-label="Tipo do abono" className={`${inputClass} py-2 text-sm`}>
             <option value="HOLIDAY">Feriado ou folga</option>
             <option value="EXCUSED">Atestado ou abono</option>
+            <option value="COMPENSATED">Folga com banco de horas</option>
           </select>
+          <p className="text-xs text-slate-500">
+            Folga com banco de horas: não conta como falta, e as horas do dia saem do saldo. Use
+            só quando foi combinado com a chefia.
+          </p>
           <label className="block text-xs text-slate-500">
             Até (opcional, para férias ou vários dias)
             <input
@@ -270,7 +275,7 @@ function DayOffSection({
             required
             minLength={3}
             maxLength={200}
-            placeholder="Motivo (ex.: feriado, atestado)"
+            placeholder="Motivo (ex.: feriado, atestado, folga combinada)"
             aria-label="Motivo do abono"
             className={`${inputClass} py-2 text-sm`}
           />

@@ -25,8 +25,14 @@ export function dayBadges(row: DayRow, today: string): DayBadge[] {
     badges.push({ text: "Incompleto", tone: "warn" });
   }
   if (row.absent) badges.push({ text: "Falta", tone: "bad" });
+  // Folga combinada: o dia inteiro sai do banco de horas, não é "hora pendente".
+  const compensated =
+    row.dayOff?.kind === "COMPENSATED" && !row.holiday && !row.hasPunches && row.balance !== null;
+  if (compensated && row.balance! < 0) {
+    badges.push({ text: `Descontado do banco: ${formatDuration(-row.balance!)}`, tone: "info" });
+  }
   // Dia trabalhado que ficou abaixo da jornada (a falta do dia inteiro já tem o aviso acima).
-  if (!row.absent && row.balance !== null && row.balance < 0) {
+  else if (!row.absent && row.balance !== null && row.balance < 0) {
     badges.push({ text: `Horas pendentes: ${formatDuration(-row.balance)}`, tone: "bad" });
   }
   if (row.lateEntry) badges.push({ text: `Atraso na entrada: ${row.lateEntry} min`, tone: "warn" });

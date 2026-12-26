@@ -27,6 +27,7 @@ export const WEEKDAYS = [
 export const DAY_OFF_LABEL: Record<DayOffKind, string> = {
   HOLIDAY: "Feriado/folga",
   EXCUSED: "Atestado/abono",
+  COMPENSATED: "Folga com banco de horas",
 };
 
 // ---------- Preenchimento do formulário ----------
@@ -280,7 +281,8 @@ export function evaluateDay(args: {
   if (!tracked) return result;
 
   const scheduledMinutes = scheduled?.minutes ?? 0;
-  result.expected = dayOff ? 0 : scheduledMinutes;
+  // Folga com banco de horas é a única que mantém a jornada do dia como devida: o saldo cai.
+  result.expected = dayOff && dayOff !== "COMPENSATED" ? 0 : scheduledMinutes;
 
   if (!dayOff && scheduled) {
     /** Minutos que `at` passou do horário "HH:MM" (negativo = antes). */
@@ -314,6 +316,7 @@ export function evaluateDay(args: {
   }
 
   result.balance = applyTolerance(worked - result.expected);
-  result.absent = !hasPunches && result.expected > 0;
+  // A folga combinada com a chefia não é falta, só gasta saldo do banco.
+  result.absent = !hasPunches && result.expected > 0 && dayOff !== "COMPENSATED";
   return result;
 }

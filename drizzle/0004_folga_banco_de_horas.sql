@@ -1,0 +1,1 @@
+ALTER TYPE "public"."day_off_kind" ADD VALUE IF NOT EXISTS 'COMPENSATED';
