@@ -1,6 +1,7 @@
 import { and, asc, between, eq, isNull, max } from "drizzle-orm";
 import { db } from "@/db";
 import { dayOffs, punches, users, type DayOff, type Punch, type PunchType } from "@/db/schema";
+import { holidayOn, type Holiday } from "./holidays";
 import { PUNCH_ORDER, workedMinutes } from "./punches";
 import { dayScheduleFor, evaluateDay, type DayEvaluation } from "./schedule";
 import { getScheduleVersions } from "./schedule-data";
@@ -20,8 +21,10 @@ export type DayRow = DayEvaluation & {
   hasManual: boolean;
   /** O dia faz parte da jornada contratada. */
   isWorkDay: boolean;
-  /** Feriado, folga, atestado ou abono que cobre este dia. */
+  /** Feriado, folga, atestado ou abono lançado à mão que cobre este dia. */
   dayOff: DayOff | null;
+  /** Feriado nacional, do RS ou de Porto Alegre que cai neste dia (reconhecido sozinho). */
+  holiday: Holiday | null;
 };
 
 export type BankSummary = {
@@ -125,6 +128,7 @@ export async function getMonthReport(
 
     const scheduled = dayScheduleFor(versions, date);
     const dayOff = offs.find((o) => o.startDate <= date && date <= o.endDate) ?? null;
+    const holiday = holidayOn(date);
     const minutes = workedMinutes(at);
     const hasPunches = active.length > 0;
     const complete = PUNCH_ORDER.every((t) => byType[t]);
@@ -143,12 +147,15 @@ export async function getMonthReport(
       hasManual: active.some((p) => p.source === "MANUAL"),
       isWorkDay: scheduled !== undefined,
       dayOff,
+      holiday,
       ...evaluateDay({
         date,
         today,
         tracked,
         scheduled,
-        dayOff: dayOff?.kind,
+        // Um abono lançado à mão vale mais; sem ele, o feriado vira folga automática:
+        // não é falta, e o que for trabalhado nesse dia entra como hora extra.
+        dayOff: dayOff?.kind ?? (holiday ? "HOLIDAY" : undefined),
         worked: minutes,
         hasPunches,
         complete,

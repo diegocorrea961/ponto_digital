@@ -61,6 +61,20 @@ Cuidados:
 - O GPS exige HTTPS (Vercel ou `localhost`).
 - Localização é dado pessoal (LGPD): avise a funcionária de que ela é lida no momento da batida.
 
+## Feriados
+
+O sistema reconhece sozinho os feriados **nacionais**, o **estadual do RS** e os **municipais de Porto Alegre** (código em `src/lib/holidays.ts`, lista na tela **Feriados** do painel).
+
+- **Nacionais:** Ano Novo, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Independência, Nossa Senhora Aparecida, Finados, Proclamação da República, Consciência Negra (nacional desde 2024) e Natal.
+- **Estadual (RS):** 20 de setembro, Data Magna.
+- **Municipais (Porto Alegre):** 2 de fevereiro (Navegantes e Iemanjá) e Corpus Christi. Finados e Sexta-feira Santa já são nacionais.
+
+Em feriado, o dia segue a regra do abono *Feriado ou folga*: **não conta como falta**, não gera débito, e as horas trabalhadas entram como **hora extra**. Vale também para o passado: relatórios e saldos são recalculados na hora. Um abono lançado à mão no mesmo dia continua valendo mais que o feriado automático.
+
+Não entram, porque são pontos facultativos e não feriados: Carnaval, Quarta-feira de Cinzas, véspera de Natal e de Ano Novo e Dia do Servidor. O aniversário de Porto Alegre (26 de março) também não é feriado. Se a loja fechar nesses dias, ou se sair um feriado decretado, lance o abono *Feriado ou folga*.
+
+As datas móveis (Sexta-feira Santa e Corpus Christi) são calculadas a partir da Páscoa. `npm test` confere as datas de vários anos. Para mudar a lista, edite `src/lib/holidays.ts`.
+
 ## Stack
 
 Next.js 16 (App Router) + TypeScript + Tailwind 4 + PostgreSQL + Drizzle ORM. O login usa cookie assinado (`jose`) e senhas com `bcryptjs`.

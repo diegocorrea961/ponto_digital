@@ -4,17 +4,19 @@ import { cardClass } from "@/components/ui";
 import { db } from "@/db";
 import { punches, users, type Punch, type PunchType } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth";
+import { HOLIDAY_SCOPE_LABEL, holidayOn } from "@/lib/holidays";
 import { describePlace } from "@/lib/location";
 import { PUNCH_ORDER, PUNCH_SHORT } from "@/lib/punches";
 import { formatTime, longDateLabel, workDateOf } from "@/lib/time";
 
-type Status = "working" | "lunch" | "done" | "absent";
+type Status = "working" | "lunch" | "done" | "absent" | "holiday";
 
 const STATUS_LABEL: Record<Status, string> = {
   working: "Trabalhando",
   lunch: "No almoço",
   done: "Encerrou o dia",
   absent: "Ainda não chegou",
+  holiday: "Folga (feriado)",
 };
 
 const STATUS_STYLE: Record<Status, string> = {
@@ -22,6 +24,7 @@ const STATUS_STYLE: Record<Status, string> = {
   lunch: "bg-amber-100 text-amber-800",
   done: "bg-slate-200 text-slate-700",
   absent: "bg-red-50 text-red-700",
+  holiday: "bg-sky-100 text-sky-800",
 };
 
 function statusOf(byType: Partial<Record<PunchType, Punch>>): Status {
@@ -47,6 +50,7 @@ function PlaceWarning({ punch }: { punch: Punch | undefined }) {
 export default async function AdminHome() {
   await requireAdmin();
   const today = workDateOf(new Date());
+  const holiday = holidayOn(today);
 
   const employees = await db
     .select({ id: users.id, name: users.name })
@@ -62,7 +66,9 @@ export default async function AdminHome() {
   const rows = employees.map((e) => {
     const byType: Partial<Record<PunchType, Punch>> = {};
     for (const p of todays) if (p.userId === e.id) byType[p.type] = p;
-    return { ...e, byType, status: statusOf(byType) };
+    // Em feriado, quem não bateu ponto está de folga, não "atrasado".
+    const status = statusOf(byType);
+    return { ...e, byType, status: status === "absent" && holiday ? ("holiday" as Status) : status };
   });
 
   const count = (s: Status) => rows.filter((r) => r.status === s).length;
@@ -75,8 +81,18 @@ export default async function AdminHome() {
         <p className="text-sm text-slate-500">{longDateLabel(today)}</p>
       </div>
 
+      {holiday && (
+        <p
+          role="status"
+          className="rounded-lg bg-sky-50 px-3 py-2 text-sm text-sky-800 ring-1 ring-sky-200"
+        >
+          Hoje é feriado: {holiday.name} ({HOLIDAY_SCOPE_LABEL[holiday.scope]}). Quem não bater o
+          ponto não conta como falta, e as horas de quem trabalhar entram como extras.
+        </p>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(["working", "lunch", "done", "absent"] as Status[]).map((s) => (
+        {(["working", "lunch", "done", holiday ? "holiday" : "absent"] as Status[]).map((s) => (
           <div key={s} className={cardClass}>
             <p className="text-3xl font-semibold tabular-nums">{count(s)}</p>
             <p className="text-sm text-slate-500">{STATUS_LABEL[s]}</p>
