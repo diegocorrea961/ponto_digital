@@ -155,7 +155,11 @@ export async function getMonthReport(
         scheduled,
         // Um abono lançado à mão vale mais; sem ele, o feriado vira folga automática:
         // não é falta, e o que for trabalhado nesse dia entra como hora extra.
-        dayOff: dayOff?.kind ?? (holiday ? "HOLIDAY" : undefined),
+        // Folga com banco de horas num feriado não gasta saldo: o dia já é folga.
+        dayOff:
+          dayOff?.kind === "COMPENSATED" && holiday
+            ? "HOLIDAY"
+            : (dayOff?.kind ?? (holiday ? "HOLIDAY" : undefined)),
         worked: minutes,
         hasPunches,
         complete,

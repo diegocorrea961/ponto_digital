@@ -29,6 +29,7 @@ Como o saldo é calculado:
 - Quando o saldo acumulado é negativo, o relatório (da administradora e da funcionária) destaca as **Horas pendentes para pagar**. Elas são abatidas automaticamente pelas horas extras de outros dias.
 - Avisos que não mexem no saldo: **Atraso** (na entrada ou na volta do almoço, quando o horário é fixo) e **Fora do horário da loja**. O sistema não bloqueia a batida.
 - **Abono** (botão *Ajustar* no relatório), por dia ou período: *Feriado ou folga* não exige trabalho, e o que for trabalhado vira hora extra. *Atestado ou abono* nunca gera débito.
+- **Folga com banco de horas** (também em *Ajustar → Abono do dia*, só a administradora lança): para o dia combinado com a chefia em que a funcionária folgou usando o saldo. Não conta como falta, e a jornada do dia **sai do saldo** (ex.: -8h). Em domingo ou dia sem jornada não desconta nada, e em feriado também não. Para desfazer, remova o abono.
 - O saldo **acumula** desde a data de início da jornada. Cada alteração de jornada vale a partir da data informada, sem mudar o cálculo dos dias anteriores.
 - Funcionário desativado para de acumular na data da desativação. Se for reativado, lance um abono para o período em que esteve fora.
 

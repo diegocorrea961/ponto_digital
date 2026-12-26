@@ -29,6 +29,13 @@
       "when": 1795722900007,
       "tag": "0003_local_da_batida",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798318597400,
+      "tag": "0004_folga_banco_de_horas",
+      "breakpoints": true
     }
   ]
 }

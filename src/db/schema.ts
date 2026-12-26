@@ -28,7 +28,9 @@ export const punchSourceEnum = pgEnum("punch_source", ["CLOCK", "MANUAL"]);
 
 // HOLIDAY: feriado ou folga (não se espera trabalho; o que for trabalhado vira hora extra).
 // EXCUSED: atestado ou abono (nunca gera débito; só vira extra o que passar da jornada normal).
-export const dayOffKindEnum = pgEnum("day_off_kind", ["HOLIDAY", "EXCUSED"]);
+// COMPENSATED: folga paga com o banco de horas, combinada com a chefia (não é falta, mas
+// desconta do saldo as horas que a pessoa deveria ter trabalhado no dia).
+export const dayOffKindEnum = pgEnum("day_off_kind", ["HOLIDAY", "EXCUSED", "COMPENSATED"]);
 
 // Como o local de uma batida foi conferido. Nenhum resultado bloqueia a batida:
 // OUTSIDE e UNCONFIRMED só geram aviso.
