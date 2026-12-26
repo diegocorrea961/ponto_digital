@@ -31,6 +31,8 @@ export type AdjustData = {
   isFuture: boolean;
   punches: AdjustPunch[];
   missing: { value: PunchType; label: string }[];
+  /** "Feriado nacional: Natal" quando o dia é feriado reconhecido pelo sistema. */
+  holiday: string | null;
   dayOff: {
     id: string;
     label: string;
@@ -191,7 +193,12 @@ function AdjustPanel({ date, adjust }: { date: string; adjust: AdjustData }) {
       </div>
       <div>
         <h3 className="mb-2 text-sm font-semibold">Abono do dia</h3>
-        <DayOffSection userId={adjust.userId} date={date} dayOff={adjust.dayOff} />
+        <DayOffSection
+          userId={adjust.userId}
+          date={date}
+          dayOff={adjust.dayOff}
+          holiday={adjust.holiday}
+        />
       </div>
     </div>
   );
@@ -201,10 +208,12 @@ function DayOffSection({
   userId,
   date,
   dayOff,
+  holiday,
 }: {
   userId: string;
   date: string;
   dayOff: AdjustData["dayOff"];
+  holiday: AdjustData["holiday"];
 }) {
   // Um estado só para lançar e remover: a mensagem continua visível quando o formulário troca.
   const [state, action] = useActionState(
@@ -218,6 +227,12 @@ function DayOffSection({
   return (
     <div className="space-y-3">
       <FormMessage state={state} />
+      {holiday && (
+        <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800 ring-1 ring-sky-200">
+          {holiday}. Este dia já é folga automática: não conta como falta, e o que for trabalhado
+          entra como hora extra. Só lance abono se precisar de outro tipo (ex.: atestado).
+        </p>
+      )}
       {dayOff ? (
         <form action={action} className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-sm">
           <input type="hidden" name="dayOffId" value={dayOff.id} />

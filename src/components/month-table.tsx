@@ -1,3 +1,4 @@
+import { HOLIDAY_SCOPE_LABEL } from "@/lib/holidays";
 import { describePlace } from "@/lib/location";
 import { PUNCH_LABEL, PUNCH_ORDER, PUNCH_SHORT } from "@/lib/punches";
 import type { DayRow, MonthReport } from "@/lib/report";
@@ -50,8 +51,8 @@ export function MonthTable({
               .filter((p) => !p.voidedAt && p.source === "MANUAL")
               .map((p) => `${PUNCH_SHORT[p.type]} lançada manualmente${p.note ? `: ${p.note}` : ""}`);
 
-            // Dia sem trabalho previsto fica esmaecido (sem jornada: domingo).
-            const rest = r.expected !== null ? !r.isWorkDay : r.weekday === 0;
+            // Dia sem trabalho previsto (ou feriado) fica esmaecido (sem jornada: domingo).
+            const rest = r.holiday !== null || (r.expected !== null ? !r.isWorkDay : r.weekday === 0);
 
             const row: RowData = {
               date: r.date,
@@ -85,6 +86,7 @@ export function MonthTable({
                   voided: Boolean(p.voidedAt),
                   voidReason: p.voidReason,
                 })),
+                holiday: r.holiday ? `${HOLIDAY_SCOPE_LABEL[r.holiday.scope]}: ${r.holiday.name}` : null,
                 dayOff: r.dayOff
                   ? {
                       id: r.dayOff.id,

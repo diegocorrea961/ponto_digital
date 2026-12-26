@@ -1,4 +1,5 @@
 // Avisos de cada dia, usados pela tabela da tela/impressão e pela planilha CSV.
+import { HOLIDAY_SCOPE_LABEL } from "./holidays";
 import { describePlace } from "./location";
 import { PUNCH_ORDER, PUNCH_SHORT } from "./punches";
 import type { DayRow } from "./report";
@@ -11,6 +12,13 @@ export function dayBadges(row: DayRow, today: string): DayBadge[] {
   const badges: DayBadge[] = [];
   if (row.dayOff) {
     badges.push({ text: `${DAY_OFF_LABEL[row.dayOff.kind]}: ${row.dayOff.reason}`, tone: "info" });
+  }
+  // Se já existe um abono de feriado lançado à mão, ele basta (evita o aviso repetido).
+  if (row.holiday && row.dayOff?.kind !== "HOLIDAY") {
+    badges.push({
+      text: `${HOLIDAY_SCOPE_LABEL[row.holiday.scope]}: ${row.holiday.name}`,
+      tone: "info",
+    });
   }
   // O dia de hoje pode estar em andamento; com atestado/abono não há o que corrigir.
   if (row.hasPunches && !row.complete && row.date !== today && row.dayOff?.kind !== "EXCUSED") {
